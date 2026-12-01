@@ -133,7 +133,7 @@
       "minimatch": "^11.0.5"
     },
     "glob": {
-      ".": "^14.0.6",
+      ".": "$glob",
       "minimatch": "^11.0.5"
     },
     "package.json": "0.0.0",
