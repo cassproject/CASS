@@ -204,7 +204,9 @@ const ingestCase = async function () {
     var caseIdentity = new EcIdentity();
     caseIdentity.ppk = EcPpk.fromPem(keyFor("adapter.case.private"));
     caseIdentity.displayName = "CASE Server Identity";
-    EcIdentityManager.default.addIdentity(caseIdentity);
+    // The adapter's key stays in its own identity manager, passed to every call that needs it.
+    const caseIm = new EcIdentityManager();
+    caseIm.addIdentity(caseIdentity);
 
     var targetUrl = this.params.caseEndpoint;
     if (targetUrl.endsWith("/"))
@@ -230,7 +232,7 @@ const ingestCase = async function () {
         }
         await repo.multiput(listToSave, function (results) { }, (error) => {
             global.auditLogger.report(global.auditLogger.LogCategory.ADAPTER, global.auditLogger.Severity.ERROR, "CaseIngestCaseError", error);
-        });
+        }, caseIm);
     }
     return JSON.stringify(dx, null, 2);
 }
