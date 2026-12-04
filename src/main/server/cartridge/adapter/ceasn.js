@@ -1600,7 +1600,9 @@ async function importCeFrameworkToCass(frameworkObj, competencyList) {
     var ceasnIdentity = new EcIdentity();
     ceasnIdentity.ppk = EcPpk.fromPem(keyFor("adapter.ceasn.private"));
     ceasnIdentity.displayName = "CEASN Server Identity";
-    EcIdentityManager.default.addIdentity(ceasnIdentity);
+    // The adapter's key stays in its own identity manager, passed to every call that needs it.
+    const ceasnIm = new EcIdentityManager();
+    ceasnIm.addIdentity(ceasnIdentity);
 
     var cassCompetencies = [];
     var cassRelationships = [];
@@ -1677,16 +1679,16 @@ async function importCeFrameworkToCass(frameworkObj, competencyList) {
 
         listToSave.push(f);
 
-        await loopback.multiput(repo, listToSave);
+        await loopback.multiput(repo, listToSave, ceasnIm);
         return f.shortId();
     } // end if frameworkObj != null
 }
 
-async function importCompetencyToCollectionPromise(asnComp, listToSave, cassRelationships, ceasnIdentity, repo, owner, terms) {
+async function importCompetencyToCollectionPromise(asnComp, listToSave, cassRelationships, ceasnIdentity, repo, owner, terms, ceasnIm) {
     try {
         var newComp = JSON.parse(JSON.stringify(asnComp));
 
-        let frameworks = await EcFramework.search(repo, 'competency:"' + EcRemoteLinkedData.trimVersionFromUrl(newComp.id) + '" AND NOT subType:Collection');
+        let frameworks = await EcFramework.search(repo, 'competency:"' + EcRemoteLinkedData.trimVersionFromUrl(newComp.id) + '" AND NOT subType:Collection', null, null, null, ceasnIm);
         if (frameworks && frameworks.length > 0) {
             return;
         }
@@ -1768,7 +1770,9 @@ async function importCeCollectionToCass(frameworkObj, competencyList) {
     var ceasnIdentity = new EcIdentity();
     ceasnIdentity.ppk = EcPpk.fromPem(keyFor("adapter.ceasn.private"));
     ceasnIdentity.displayName = "CEASN Server Identity";
-    EcIdentityManager.default.addIdentity(ceasnIdentity);
+    // The adapter's key stays in its own identity manager, passed to every call that needs it.
+    const ceasnIm = new EcIdentityManager();
+    ceasnIm.addIdentity(ceasnIdentity);
 
     var cassCompetencies = [];
     var cassRelationships = [];
@@ -1784,7 +1788,7 @@ async function importCeCollectionToCass(frameworkObj, competencyList) {
 
     var listToSave = [];
     for (let idx = 0; idx < competencyList.length; idx += 100) {
-        await Promise.all(competencyList.slice(idx, idx + 100).map((comp) => importCompetencyToCollectionPromise(comp, listToSave, cassRelationships, ceasnIdentity, repo, owner, ceasn2cassTerms)));
+        await Promise.all(competencyList.slice(idx, idx + 100).map((comp) => importCompetencyToCollectionPromise(comp, listToSave, cassRelationships, ceasnIdentity, repo, owner, ceasn2cassTerms, ceasnIm)));
     }
 
     if (frameworkObj != null) {
@@ -1836,7 +1840,7 @@ async function importCeCollectionToCass(frameworkObj, competencyList) {
 
         listToSave.push(f);
 
-        await loopback.multiput(repo, listToSave);
+        await loopback.multiput(repo, listToSave, ceasnIm);
         global.auditLogger.report(global.auditLogger.LogCategory.ADAPTER, global.auditLogger.Severity.INFO, "CeasnImportCollection", listToSave);
         return f.shortId();
     } // end if frameworkObj != null
