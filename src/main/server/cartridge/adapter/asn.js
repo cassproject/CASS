@@ -207,7 +207,9 @@ async function importFrameworkToCass(frameworkObj, competencyList) {
     let asnIdentity = new EcIdentity();
     asnIdentity.ppk = EcPpk.fromPem(keyFor("adapter.asn.private"));
     asnIdentity.displayName = "ASN Server Identity";
-    EcIdentityManager.default.addIdentity(asnIdentity);
+    // The adapter's key stays in its own identity manager, passed to every call that needs it.
+    const asnIm = new EcIdentityManager();
+    asnIm.addIdentity(asnIdentity);
 
     let asnToCassFrameworkContext = JSON.parse(JSON.stringify(asnContext));
     asnToCassFrameworkContext["@vocab"] = "https://schema.cassproject.org/0.4/";
@@ -248,7 +250,7 @@ async function importFrameworkToCass(frameworkObj, competencyList) {
 
                 if (!relationshipMap[r.source + r.target]) {
                     relationshipMap[r.source + r.target] = true;
-                    r.save(null, print);
+                    r.save(null, print, null, asnIm);
                     cassRelationships.push(r.id);
                 }
             }
@@ -268,8 +270,8 @@ async function importFrameworkToCass(frameworkObj, competencyList) {
         let c = new EcCompetency();
         c.copyFrom(compactedComp);
         c.addOwner(asnIdentity.ppk.toPk());
-        EcIdentityManager.default.sign(c);
-        this.dataStreams.put("signatureSheet", new java.io.StringBufferInputStream(EcIdentityManager.default.signatureSheetFor(c.owner, 60000, c.id)));
+        await asnIm.sign(c);
+        this.dataStreams.put("signatureSheet", new java.io.StringBufferInputStream(asnIm.signatureSheetFor(c.owner, 60000, c.id)));
         skyrepoPut.call(this, {
             obj: c.toJson(),
             type: c.getFullType().replace("http://", "").replace("https://", "").replaceAll("/", "."),
@@ -290,7 +292,7 @@ async function importFrameworkToCass(frameworkObj, competencyList) {
 
                 if (relationshipMap[r.source + r.target] != true) {
                     relationshipMap[r.source + r.target] = true;
-                    r.save(null, print);
+                    r.save(null, print, null, asnIm);
                     cassRelationships.push(r.id);
                 }
             }
@@ -315,8 +317,8 @@ async function importFrameworkToCass(frameworkObj, competencyList) {
         let f = new EcFramework();
         f.copyFrom(compacted);
         f.addOwner(asnIdentity.ppk.toPk());
-        EcIdentityManager.default.sign(f);
-        this.dataStreams.put("signatureSheet", new java.io.StringBufferInputStream(EcIdentityManager.default.signatureSheetFor(f.owner, 60000, f.id)));
+        await asnIm.sign(f);
+        this.dataStreams.put("signatureSheet", new java.io.StringBufferInputStream(asnIm.signatureSheetFor(f.owner, 60000, f.id)));
         skyrepoPut.call(this, {
             obj: f.toJson(),
             type: f.getFullType().replace("http://", "").replace("https://", "").replaceAll("/", "."),
@@ -547,7 +549,9 @@ async function importJsonLdGraph(graph, context) {
     var skosIdentity = new EcIdentity();
     skosIdentity.ppk = EcPpk.fromPem(keyFor("adapter.skos.private"));
     skosIdentity.displayName = "SKOS Server Identity";
-    EcIdentityManager.default.addIdentity(skosIdentity);
+    // The adapter's key stays in its own identity manager, passed to every call that needs it.
+    const skosIm = new EcIdentityManager();
+    skosIm.addIdentity(skosIdentity);
 
     var conceptSchemeId = [];
     var toSave = [];
@@ -564,7 +568,7 @@ async function importJsonLdGraph(graph, context) {
     }
     await repo.multiput(toSave, function () { }, (error) => {
         global.auditLogger.report(global.auditLogger.LogCategory.ADAPTER, global.auditLogger.Severity.ERROR, "AsnImportJsonLdGraphError", error);
-    });
+    }, skosIm);
     if (conceptSchemeId && Array.isArray(conceptSchemeId) && conceptSchemeId.length > 0) {
         return conceptSchemeId[0];
     } else {
