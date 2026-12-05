@@ -8,6 +8,10 @@ const caseQuery = function () {
         return queryParse.call(this);
     return { id: this.params.id };
 };
+// A value as a quoted term in a search query, with quotes and backslashes in it escaped.
+const quoted = function (value) {
+    return '"' + String(value).replace(/[\\"]/g, '\\$&') + '"';
+};
 // The CaSS-to-CASE property names. Callers inside a package pass them in; the endpoints fetch them.
 const caseTerms = async function () {
     return JSON.parse(JSON.stringify(await httpGet("https://schema.cassproject.org/0.4/jsonld1.1/cass2caseTerms"), true));
@@ -53,7 +57,7 @@ const cfGetFramework = async function (f) {
         if (f == null && query.id != null)
             f = await loopback.frameworkGet(query.id).catch(() => null);
         if (f == null) {
-            var result = await loopback.frameworkSearch(global.repo, "@id:\"" + query.id + "\"");
+            var result = await loopback.frameworkSearch(global.repo, "@id:" + quoted(query.id)).catch(() => null);
             if (result && result.length > 0) {
                 f = new EcFramework();
                 f.copyFrom(result[0]);
@@ -93,7 +97,7 @@ const cfGetCompetency = async function (c) {
         if (competency == null && url != null)
             competency = await loopback.competencyGet(global.repo.selectedServer + "data/" + EcCrypto.md5(url)).catch(() => null);
         if (competency == null) {
-            var result = await EcCompetency.search(global.repo, "@id:\"" + query.id + "\"");
+            var result = await EcCompetency.search(global.repo, "@id:" + quoted(query.id)).catch(() => null);
             if (result && result.length > 0) {
                 competency = new EcCompetency();
                 competency.copyFrom(result[0]);
@@ -124,16 +128,26 @@ const cfGetAlignment = async function (c) {
         var competency = null;
         if (competency == null)
             competency = await skyrepoGet.call(this, query);
+        if (!competency?.["@type"]?.contains("Relation"))
+            competency = null;
         if (competency == null && url != null)
             competency = await loopback.alignmentGet(url).catch(() => null);
         if (competency == null && url != null)
             competency = await loopback.alignmentGet(global.repo.selectedServer + "data/" + EcCrypto.md5(url)).catch(() => null);
-        if (competency == null)
+        c = null;
+        if (competency != null) {
+            try {
+                c = new EcAlignment();
+                c.copyFrom(competency);
+            } catch (e) {
+                // Not a relation.
+                c = null;
+            }
+        }
+        if (c == null)
             cfError(404, "failure", "error", "Alignment not found.", "uuid", "unknownobject");
-        c = new EcAlignment();
-        c.copyFrom(competency);
     } else {
-        // Copy: callers pass shared EcRepository.cache instances, and cfItemAssociations renames and deletes fields on the result.
+        // Copy: callers pass shared EcRepository.cache instances, and cfAssociation renames and deletes fields on the result.
         var copy = new EcAlignment();
         copy.copyFrom(c);
         c = copy;
@@ -226,7 +240,7 @@ const cfDocuments = async function (f, terms) {
 500 - This code should be used only if there is catastrophic error and there is not a more appropriate code i.e. 'internal_server_error'. This would be accompanied by the 'codeMajor/severity' values of 'failure/error'. The payload structure is defined by the structure imsx_StatusInfo.Type.
 */
 const cfAssociations = async function () {
-    return await cfItemAssociations.call(this);
+    return await cfAssociation.call(this);
 }
 /*Errors:
 400 - An invalid selection field was supplied and data filtering on the selection criteria was not possible i.e. 'invalid_selection_field'. This is accompanied by the 'codeMajor/severity' values of 'failure/error'. The payload structure is defined by the structure imsx_StatusInfo.Type.
@@ -300,9 +314,9 @@ const cfItems = async function (f, fw, terms) {
     f2.uri = global.repo.selectedServer + "ims/case/v1p0/CFItems/" + guid;
     f2.CFDocumentURI = {};
     if (fw == null) {
-        var parent = await skyrepoSearch.call(this, "competency:\"" + f2.uri + "\" OR competency:\"" + shortId + "\" OR competency:\"" + guid + "\" OR competency:\"" + EcCrypto.md5(f2.uri) + "\"");
+        var parent = await skyrepoSearch.call(this, [f2.uri, shortId, guid, EcCrypto.md5(f2.uri)].map((x) => "competency:" + quoted(x)).join(" OR "));
         if (parent.length == 0)
-            cfError(400, '400', 'failure/error', 'Could not find CFDocument for this CFItem.', '1337');
+            cfError(404, "failure", "error", "Could not find CFDocument for this CFItem.", "sourcedId", "unknownobject");
         const t = parent[0];
         parent[0] = new EcFramework();
         parent[0].copyFrom(t);
@@ -323,7 +337,7 @@ const cfItems = async function (f, fw, terms) {
 429 - The server is receiving too many requests i.e. 'server_busy'. Retry at a later time. This would be accompanied by the 'codeMajor/severity' values of 'failure/error'. The payload structure is defined by the structure imsx_StatusInfo.Type.
 500 - This code should be used only if there is catastrophic error and there is not a more appropriate code i.e. 'internal_server_error'. This would be accompanied by the 'codeMajor/severity' values of 'failure/error'. The payload structure is defined by the structure imsx_StatusInfo.Type.
 */
-const cfItemAssociations = async function (f, fw, terms) {
+const cfAssociation = async function (f, fw, terms) {
     if (terms == null)
         terms = await caseTerms();
     f = await cfGetAlignment.call(this, f);
@@ -342,9 +356,9 @@ const cfItemAssociations = async function (f, fw, terms) {
     let f2 = f;
     f2.uri = global.repo.selectedServer + "ims/case/v1p0/CFAssociations/" + guid;
     if (fw == null) {
-        var parent = await skyrepoSearch.call(this, "relation:\"" + f2.uri + "\" OR relation:\"" + shortId + "\" OR relation:\"" + guid + "\" OR relation:\"" + EcCrypto.md5(f2.uri) + "\"");
+        var parent = await skyrepoSearch.call(this, [f2.uri, shortId, guid, EcCrypto.md5(f2.uri)].map((x) => "relation:" + quoted(x)).join(" OR "));
         if (parent.length == 0)
-            cfError(400, '400', 'failure/error', 'Could not find CFDocument for this CFAssociation.', '1337');
+            cfError(404, "failure", "error", "Could not find CFDocument for this CFAssociation.", "sourcedId", "unknownobject");
         const t = parent[0];
         fw = new EcFramework();
         fw.copyFrom(t);
@@ -390,6 +404,34 @@ const cfItemAssociations = async function (f, fw, terms) {
 429 - The server is receiving too many requests i.e. 'server_busy'. Retry at a later time. This would be accompanied by the 'codeMajor/severity' values of 'failure/error'. The payload structure is defined by the structure imsx_StatusInfo.Type.
 500 - This code should be used only if there is catastrophic error and there is not a more appropriate code i.e. 'internal_server_error'. This would be accompanied by the 'codeMajor/severity' values of 'failure/error'. The payload structure is defined by the structure imsx_StatusInfo.Type.
 */
+// The associations of one CFItem, where it is the origin or the destination, as a CFAssociationSet.
+const cfItemAssociationSet = async function () {
+    const terms = await caseTerms();
+    const competency = await cfGetCompetency.call(this, null);
+    const item = JSON.parse(await cfItems.call(this, competency, null, terms));
+    delete item["@context"];
+    const ids = [competency.shortId(), competency.id];
+    const relations = await skyrepoSearch.call(this, "@type:Relation AND (" + ids.flatMap((x) => ["source:" + quoted(x), "target:" + quoted(x)]).join(" OR ") + ")");
+    const associations = [];
+    for (const relation of relations || []) {
+        let a = null;
+        try {
+            a = JSON.parse(await cfAssociation.call(this, relation, null, terms));
+        } catch (e) {
+            // In no document, or not a relation CASE can express.
+            a = null;
+        }
+        if (a != null) {
+            delete a["@context"];
+            associations.push(a);
+        }
+    }
+    return JSON.stringify({
+        "@context": "http://purl.imsglobal.org/spec/case/v1p0/context/imscasev1p0_context_v1p0.jsonld", // NOSONAR -- the context IRI the CASE 1.0 specification defines
+        CFItem: item,
+        CFAssociations: associations
+    }, null, 2);
+};
 const cfItemTypes = async function () {
     error("Not yet implemented.", 501)
 }
@@ -450,7 +492,7 @@ const cfPackages = async function (f) {
         for (const relationId of f.relation) {
             var a = await loopback.alignmentGet(relationId);
             if (a != null)
-                a = JSON.parse(await cfItemAssociations.call(this, a, f, terms));
+                a = JSON.parse(await cfAssociation.call(this, a, f, terms));
             if (a != null) {
                 delete a["@context"];
                 result.CFAssociations.push(a);
@@ -621,16 +663,16 @@ if (!global.disabledAdapters['case']) {
      *         description: CFItem identifier whose associations to retrieve.
      *     responses:
      *       200:
-     *         description: Array of CFAssociation objects.
+     *         description: A CFAssociationSet, with the CFItem and its CFAssociations.
      *         content:
      *           application/json:
      *             schema:
-     *               type: array
-     *               items:
-     *                 type: object
+     *               type: object
+     *       404:
+     *         description: The item is unknown, or is in no CFDocument.
      */
-    bindWebService("/ims/case/v1p0/CFItemAssociations", cfItemAssociations);
-    bindWebService("/ims/case/v1p0/CFItemAssociations/*", cfItemAssociations);
+    bindWebService("/ims/case/v1p0/CFItemAssociations", cfItemAssociationSet);
+    bindWebService("/ims/case/v1p0/CFItemAssociations/*", cfItemAssociationSet);
 
     /**
      * @openapi
