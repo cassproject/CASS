@@ -18,7 +18,8 @@
  * --END_LICENSE--
  */
 const { skyrepoGetInternal } = require('./get');
-const { skyrepoManyGetInternal } = require('./multiget');
+const { skyrepoManyGetInternal, skyrepoManyGetPermanent } = require('./multiget');
+const { objectIds } = require('./common');
 const objectNotFoundError = 'Object not found or you did not supply sufficient permissions to access the object.';
 
 const signatureSheetEach = async function (obj) {
@@ -251,6 +252,42 @@ global.validateSignaturesBulk = async function (map, errorMessage) {
         }
     }
     return { succeeded, failed };
+};
+
+// Besides the id it is written under, an object is stored in permanent under its GUID and the MD5
+// of its URL (see objectIds). Given entries { id, object }, returns the ids of the entries for which
+// one of those other ids holds an object with owners, none of whom signed the request.
+global.otherIdsNotChangeable = async function (entries) {
+    const refused = new Set();
+    const lookups = [];
+    for (const x of entries) {
+        const ld = new EcRemoteLinkedData(null, null);
+        ld.copyFrom(x.object);
+        const guid = ld.getGuid();
+        for (const otherId of objectIds(ld)) {
+            // Every object is also stored under its GUID, so when the write's id is the GUID, what
+            // is stored under the MD5 of the same URL has the owners checked there already.
+            if (otherId !== x.id && x.id !== guid) {
+                lookups.push({ id: otherId, version: null, entryId: x.id });
+            }
+        }
+    }
+    if (lookups.length === 0) {
+        return refused;
+    }
+    const response = await skyrepoManyGetPermanent(lookups);
+    const signatures = await ((signatureSheet).call(this));
+    (response?.docs || []).forEach((doc, i) => {
+        if (doc?.found !== true) {
+            return;
+        }
+        const oldObj = new EcRemoteLinkedData(null, null);
+        oldObj.copyFrom(JSON.parse(doc._source.data));
+        if (hasOwner(oldObj) && !signedByOwnerOrAdmin(oldObj, signatures, global.auditLogger.LogCategory.SECURITY, 'Admin override detected.')) {
+            refused.add(lookups[i].entryId);
+        }
+    });
+    return refused;
 };
 
 module.exports = {

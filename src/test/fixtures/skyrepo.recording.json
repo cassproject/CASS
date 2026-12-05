@@ -3673,6 +3673,20 @@
   },
   {
    "elastic": {
+    "method": "POST",
+    "url": "/_mget",
+    "body": {
+     "docs": [
+      {
+       "_index": "permanent",
+       "_id": "abc."
+      }
+     ]
+    }
+   }
+  },
+  {
+   "elastic": {
     "method": "GET",
     "url": "/permanent/_doc/ffaf796b58881ca798f2b3f5a0173557."
    }
@@ -3789,6 +3803,20 @@
    "elastic": {
     "method": "GET",
     "url": "/permanent/_doc/ffaf796b58881ca798f2b3f5a0173557."
+   }
+  },
+  {
+   "elastic": {
+    "method": "POST",
+    "url": "/_mget",
+    "body": {
+     "docs": [
+      {
+       "_index": "permanent",
+       "_id": "abc."
+      }
+     ]
+    }
    }
   },
   {
@@ -4144,6 +4172,21 @@
   },
   {
    "elastic": {
+    "method": "POST",
+    "url": "/_mget",
+    "body": {
+     "docs": [
+      {
+       "_index": "permanent",
+       "_id": "abc.",
+       "_type": "permanent"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "elastic": {
     "method": "GET",
     "url": "/permanent/permanent/ffaf796b58881ca798f2b3f5a0173557."
    }
@@ -4260,6 +4303,21 @@
    "elastic": {
     "method": "GET",
     "url": "/permanent/permanent/ffaf796b58881ca798f2b3f5a0173557."
+   }
+  },
+  {
+   "elastic": {
+    "method": "POST",
+    "url": "/_mget",
+    "body": {
+     "docs": [
+      {
+       "_index": "permanent",
+       "_id": "abc.",
+       "_type": "permanent"
+      }
+     ]
+    }
    }
   },
   {
@@ -15806,6 +15864,20 @@
      "docs": [
       {
        "_index": "permanent",
+       "_id": "x."
+      }
+     ]
+    }
+   }
+  },
+  {
+   "elastic": {
+    "method": "POST",
+    "url": "/_mget",
+    "body": {
+     "docs": [
+      {
+       "_index": "permanent",
        "_id": "11111111-1111-4111-8111-111111111111.1800000001000"
       },
       {
@@ -18037,6 +18109,21 @@
    "elastic": {
     "method": "GET",
     "url": "/*,-ephemeral,-@*/_search?version&q=_id:\"11111111-1111-4111-8111-111111111111\" OR _id:\"22222222-2222-4222-8222-222222222222\" OR _id:\"33333333-3333-4333-8333-333333333333\" OR _id:\"d67ab9d6beeb90091567792ca4a1566a\" OR _id:\"44444444-4444-4444-8444-444444444444\""
+   }
+  },
+  {
+   "elastic": {
+    "method": "POST",
+    "url": "/_mget",
+    "body": {
+     "docs": [
+      {
+       "_index": "permanent",
+       "_id": "x.",
+       "_type": "permanent"
+      }
+     ]
+    }
    }
   },
   {
@@ -27600,6 +27687,20 @@
      "docs": [
       {
        "_index": "permanent",
+       "_id": "multi."
+      }
+     ]
+    }
+   }
+  },
+  {
+   "elastic": {
+    "method": "POST",
+    "url": "/_mget",
+    "body": {
+     "docs": [
+      {
+       "_index": "permanent",
        "_id": "11111111-1111-4111-8111-111111111111.1800000001000"
       },
       {
@@ -28183,6 +28284,20 @@
    "elastic": {
     "method": "GET",
     "url": "/*,-ephemeral,-@*/_search?version&q=_id:\"11111111-1111-4111-8111-111111111111\""
+   }
+  },
+  {
+   "elastic": {
+    "method": "POST",
+    "url": "/_mget",
+    "body": {
+     "docs": [
+      {
+       "_index": "permanent",
+       "_id": "multi."
+      }
+     ]
+    }
    }
   },
   {
@@ -29661,6 +29776,21 @@
      "docs": [
       {
        "_index": "permanent",
+       "_id": "multi.",
+       "_type": "permanent"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "elastic": {
+    "method": "POST",
+    "url": "/_mget",
+    "body": {
+     "docs": [
+      {
+       "_index": "permanent",
        "_id": "11111111-1111-4111-8111-111111111111.1800000001000",
        "_type": "permanent"
       },
@@ -30265,6 +30395,21 @@
    "elastic": {
     "method": "GET",
     "url": "/*,-ephemeral,-@*/_search?version&q=_id:\"11111111-1111-4111-8111-111111111111\""
+   }
+  },
+  {
+   "elastic": {
+    "method": "POST",
+    "url": "/_mget",
+    "body": {
+     "docs": [
+      {
+       "_index": "permanent",
+       "_id": "multi.",
+       "_type": "permanent"
+      }
+     ]
+    }
    }
   },
   {
@@ -38940,6 +39085,20 @@
      "docs": [
       {
        "_index": "permanent",
+       "_id": "got."
+      }
+     ]
+    }
+   }
+  },
+  {
+   "elastic": {
+    "method": "POST",
+    "url": "/_mget",
+    "body": {
+     "docs": [
+      {
+       "_index": "permanent",
        "_id": "11111111-1111-4111-8111-111111111111.1800000001000"
       },
       {
@@ -39695,6 +39854,21 @@
    "elastic": {
     "method": "GET",
     "url": "/*,-ephemeral,-@*/_search?version&q=_id:\"11111111-1111-4111-8111-111111111111\" OR _id:\"22222222-2222-4222-8222-222222222222\" OR _id:\"a7ec2e206c79324d7dae7d1ae42d140f\""
+   }
+  },
+  {
+   "elastic": {
+    "method": "POST",
+    "url": "/_mget",
+    "body": {
+     "docs": [
+      {
+       "_index": "permanent",
+       "_id": "got.",
+       "_type": "permanent"
+      }
+     ]
+    }
    }
   },
   {
@@ -40487,6 +40661,20 @@
    "elastic": {
     "method": "GET",
     "url": "/*,-ephemeral,-@*/_search?version&q=_id:\"11111111-1111-4111-8111-111111111111\" OR _id:\"22222222-2222-4222-8222-222222222222\" OR _id:\"33333333-3333-4333-8333-333333333333\" OR _id:\"2f23ac086d9464b9aadcfbf39292fa9a\""
+   }
+  },
+  {
+   "elastic": {
+    "method": "POST",
+    "url": "/_mget",
+    "body": {
+     "docs": [
+      {
+       "_index": "permanent",
+       "_id": "gone."
+      }
+     ]
+    }
    }
   },
   {
@@ -41681,6 +41869,21 @@
    "elastic": {
     "method": "GET",
     "url": "/*,-ephemeral,-@*/_search?version&q=_id:\"11111111-1111-4111-8111-111111111111\" OR _id:\"22222222-2222-4222-8222-222222222222\" OR _id:\"33333333-3333-4333-8333-333333333333\" OR _id:\"2f23ac086d9464b9aadcfbf39292fa9a\""
+   }
+  },
+  {
+   "elastic": {
+    "method": "POST",
+    "url": "/_mget",
+    "body": {
+     "docs": [
+      {
+       "_index": "permanent",
+       "_id": "gone.",
+       "_type": "permanent"
+      }
+     ]
+    }
    }
   },
   {
