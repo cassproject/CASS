@@ -207,6 +207,20 @@ let skyrepoMigratePermanent = async function () {
     global.auditLogger.report(global.auditLogger.LogCategory.SYSTEM, global.auditLogger.Severity.INFO, 'SkyrepMigratePermanent', 'Permanent index migrated; history now uses an indexed baseId.');
 };
 
+// Raises an index's total field limit, creating the index with that limit when it does not exist
+// yet (otherwise the first object saved would create it with Elasticsearch's default of 1000).
+const setTotalFieldLimit = global.setTotalFieldLimit = async function (index, limit) {
+    let result = await httpPut({ 'index.mapping.total_fields.limit': limit }, elasticEndpoint + '/' + index + '/_settings', 'application/json', elasticHeaders());
+    if (result?.error?.type === 'index_not_found_exception') {
+        result = await httpPut({ settings: { 'index.mapping.total_fields.limit': limit } }, elasticEndpoint + '/' + index, 'application/json', elasticHeaders());
+        // Created meanwhile by a save: set the limit on it instead.
+        if (result?.error?.type === 'resource_already_exists_exception') {
+            result = await httpPut({ 'index.mapping.total_fields.limit': limit }, elasticEndpoint + '/' + index + '/_settings', 'application/json', elasticHeaders());
+        }
+    }
+    return result;
+};
+
 let skyrepoMigrate = async function (after) {
     let elasticState = await httpGet(elasticEndpoint + '/', true, elasticHeaders());
     if (elasticState == null) {
@@ -216,7 +230,7 @@ let skyrepoMigrate = async function (after) {
         }, 1000);
         return;
     }
-    const result = await httpPut({ 'index.mapping.total_fields.limit': 10000 }, elasticEndpoint + '/schema.cassproject.org.0.4.configuration/_settings', 'application/json', elasticHeaders());
+    const result = await setTotalFieldLimit('schema.cassproject.org.0.4.configuration', 10000);
     if (global.skyrepoDebug) {
         global.auditLogger.report(global.auditLogger.LogCategory.NETWORK, global.auditLogger.Severity.DEBUG, 'SkyrepoSetTotalFieldLimits', JSON.stringify(result));
     }
