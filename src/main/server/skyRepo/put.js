@@ -190,6 +190,9 @@ const skyrepoPutParsed = async function (o, id, version, type) {
     }
 
     await validateSignatures.call(this, id, version, type, 'Only an owner of an object may change it.');
+    if ((await otherIdsNotChangeable.call(this, [{ id, object: o }])).size > 0) {
+        error('Only an owner of an object may change it.', 401);
+    }
     await skyrepoPutInternal.call(this, o, id, version, type);
     publish(this, ['write', 'any'], [o]);
 };
