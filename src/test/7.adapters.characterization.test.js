@@ -165,15 +165,22 @@ describe('Adapter output (characterization)', function () {
             sameAsEmbedded(await getJson('ims/case/v1p0/CFItems/' + parent.getGuid()), expected);
         });
 
-        it('CFAssociations/{id} and CFItemAssociations/{id} return the association and find its document', async () => {
+        it('CFAssociations/{id} returns the association and finds its document', async () => {
             const { CFAssociations } = await embedded();
-            const expected = { ...CFAssociations[0] };
-            for (const path of ['CFAssociations/', 'CFItemAssociations/']) {
-                const actual = await getJson('ims/case/v1p0/' + path + relation.getGuid());
-                delete actual.lastChangeDateTime;
-                const want = { ...expected };
-                delete want.lastChangeDateTime;
-                sameAsEmbedded(actual, want);
+            const actual = await getJson('ims/case/v1p0/CFAssociations/' + relation.getGuid());
+            delete actual.lastChangeDateTime;
+            const want = { ...CFAssociations[0] };
+            delete want.lastChangeDateTime;
+            sameAsEmbedded(actual, want);
+        });
+
+        it('CFItemAssociations/{id} returns the item and its associations as a CFAssociationSet', async () => {
+            const { CFItems, CFAssociations } = await embedded();
+            for (const item of [child, parent]) {
+                const set = await getJson('ims/case/v1p0/CFItemAssociations/' + item.getGuid());
+                assert.deepEqual(Object.keys(set), ['@context', 'CFItem', 'CFAssociations']);
+                assert.deepEqual(set.CFItem, CFItems.find((i) => i.identifier === item.getGuid()));
+                assert.deepEqual(set.CFAssociations.map((a) => a.identifier), [CFAssociations[0].identifier]);
             }
         });
 
@@ -182,6 +189,43 @@ describe('Adapter output (characterization)', function () {
                 const res = await getText('ims/case/v1p0/' + path + EcCrypto.generateUUID(), { Accept: 'application/json' });
                 assert.strictEqual(res.status, 404, path + ' ' + res.text);
             }
+        });
+
+        it('an identifier with quotes or backslashes is a 404 with an IMS status body', async () => {
+            for (const path of ['CFDocuments/', 'CFItems/', 'CFAssociations/', 'CFItemAssociations/', 'CFPackages/']) {
+                for (const id of ['%22bad', 'a%22b', 'a%5Cb', '%22%20OR%20*']) {
+                    const res = await getText('ims/case/v1p0/' + path + id, { Accept: 'application/json' });
+                    assert.strictEqual(res.status, 404, path + id + ' ' + res.text);
+                    assert.include(res.text, '"imsx_codeMajor":"failure"', path + id);
+                }
+            }
+        });
+
+        it('an identifier of the wrong kind of object is a 404', async () => {
+            const wrong = {
+                'CFDocuments/': parent.getGuid(),
+                'CFItems/': framework.getGuid(),
+                'CFAssociations/': parent.getGuid(),
+                'CFItemAssociations/': relation.getGuid(),
+            };
+            for (const [path, id] of Object.entries(wrong)) {
+                const res = await getText('ims/case/v1p0/' + path + id, { Accept: 'application/json' });
+                assert.strictEqual(res.status, 404, path + ' ' + res.text);
+                assert.include(res.text, '"imsx_codeMajor":"failure"', path);
+            }
+        });
+
+        it('an item in no document is a 404 with a valid IMS status body', async () => {
+            const loose = new EcCompetency();
+            loose.generateId(repo.selectedServer);
+            loose.setName('Loose Competency');
+            await repo.saveTo(loose);
+            const res = await getText('ims/case/v1p0/CFItems/' + loose.getGuid(), { Accept: 'application/json' });
+            assert.strictEqual(res.status, 404, res.text);
+            const body = JSON.parse(res.text);
+            assert.strictEqual(body.imsx_codeMajor, 'failure');
+            assert.strictEqual(body.imsx_severity, 'error');
+            assert.strictEqual(body.imsx_codeMinor.imsx_codeMinorField[0].imsx_codeMinorFieldValue, 'unknownobject');
         });
 
         it('getDocs can read CaSS\'s own CFDocuments', async () => {
