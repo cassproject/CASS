@@ -267,6 +267,17 @@ let skyrepoPutInternalIndexBulk = global.skyrepoPutInternalIndexBulk = async fun
     return failed;
 };
 
+// Each object is also stored under its GUID and the MD5 of its URL. Removes from map the entries
+// whose other ids hold something this request may not change, and returns their ids as failed.
+const validateOtherIdsBulk = async function (map) {
+    const failed = {};
+    for (const entryId of await otherIdsNotChangeable.call(this, Object.values(map))) {
+        failed[entryId] = true;
+        delete map[entryId];
+    }
+    return failed;
+};
+
 const skyrepoPutParsedBulk = async function (ary) {
     const map = {};
     for (let x of ary) {
@@ -274,6 +285,7 @@ const skyrepoPutParsedBulk = async function (ary) {
     }
 
     const { failed } = await validateSignaturesBulk.call(this, map, 'Only an owner of an object may change it.');
+    Object.assign(failed, await validateOtherIdsBulk.call(this, map));
     // Everything failed already
     if (Object.values(map).length === 0) {
         return failed;
