@@ -107,7 +107,7 @@ const personFromEmail = async function (mbox, name, accm) {
     mbox = mbox.replace("mailto:", "");
     const person = await lookups.get("person:" + mbox, async () => {
         if (mbox.includes("@")) {
-            const people = await loopback.repositorySearch(global.repo, "@type:Person AND email:\"" + mbox + "\"", {});
+            const people = await loopback.repositorySearch(global.repo, "@type:Person AND email:\"" + mbox + "\"", {}, xapiIm);
             if (people == null) return undefined; // The search failed; try again next time.
             if (people.length >= 1) {
                 //Sort by timestamp descending
@@ -130,7 +130,7 @@ const personFromEmail = async function (mbox, name, accm) {
             return created;
         }
         // An account, usually the LRS's own credential as authority: often there is no Person, and that is cached too.
-        const people = await loopback.repositorySearch(global.repo, "@type:Person AND (identifier:\"" + mbox + "\" OR username:\"" + mbox + "\")", {});
+        const people = await loopback.repositorySearch(global.repo, "@type:Person AND (identifier:\"" + mbox + "\" OR username:\"" + mbox + "\")", {}, xapiIm);
         if (people == null) return undefined;
         return people.length >= 1 ? people[0] : null;
     });
@@ -189,7 +189,7 @@ const findAlignedCompetencies = async function (objectId, xapiObject, accm) {
                 targetUrl: EcRemoteLinkedData.trimVersionFromUrl(objectId)
             });
         }
-        if (xapiObject?.definition?.moreInfo?.startsWith("http") && (await EcCompetency.get(EcRemoteLinkedData.trimVersionFromUrl(xapiObject?.definition?.moreInfo))) != null)
+        if (xapiObject?.definition?.moreInfo?.startsWith("http") && (await EcCompetency.get(EcRemoteLinkedData.trimVersionFromUrl(xapiObject?.definition?.moreInfo), null, null, null, xapiIm)) != null)
         {
             debugLog("xAPI object has a moreInfo competency: " + xapiObject?.definition?.moreInfo);
             results.push({
@@ -197,7 +197,7 @@ const findAlignedCompetencies = async function (objectId, xapiObject, accm) {
             });
         }
     } catch { }
-    let creativeWorks = await loopback.repositorySearch(global.repo, "@type:CreativeWork AND url:\"" + objectId + "\"", {});
+    let creativeWorks = await loopback.repositorySearch(global.repo, "@type:CreativeWork AND url:\"" + objectId + "\"", {}, xapiIm);
     if (creativeWorks == null) return undefined; // The search failed; try again next time.
     if (results.length == 0 && creativeWorks.length === 0 && objectId?.startsWith("http")) {
         // No existing CreativeWork found for this xAPI object ID — create one with no alignments.
@@ -283,8 +283,10 @@ let setSubjects = global.setSubjects = async function (pks) {
         readers
     ));
 }
-let getSubjects = global.getSubjects = async function () {
+let getSubjects = global.getSubjects = async function (eim) {
     if (this.subject == null) return null;
+    if (!eim)
+        eim = EcIdentityManager.default;
     var v = new EcEncryptedValue();
     v.copyFrom(this.subject);
     var codebook = Assertion.getCodebook(this);
@@ -465,8 +467,8 @@ const xapiStatementListener = async function () {
 const ident = new EcIdentity();
 ident.displayName = "xAPI Adapter";
 ident.ppk = EcPpk.fromPem(xapiMePpk);
+// The adapter's key lives only in its own identity manager, passed to every call that needs it.
 let xapiIm = new EcIdentityManager();
-EcIdentityManager.default.addIdentity(ident);
 xapiIm.addIdentity(ident);
 const xapiKey = function () {
     return ident.ppk.toPk().toPem();
@@ -529,10 +531,6 @@ const xapiLoop = async function () {
         tokenSet = await client.grant(grantRequest);
     }
 
-    const ident = new EcIdentity();
-    ident.displayName = "xAPI Adapter";
-    ident.ppk = EcPpk.fromPem(xapiMePpk);
-    EcIdentityManager.default.addIdentity(ident);
     let config = [];
     for (let key in process.env) {
         if (key.startsWith("XAPI_CONFIG_")) {

@@ -758,7 +758,15 @@ describe('xAPI Adapter', function () {
         let searches = null;
         let originalSearch;
         const lrsAuthority = { objectType: "Agent", account: { homePage: "https://lrs.example.com", name: "lrs-api-key-" + Date.now() } };
-        const assertionsFor = async (registration) => repo.searchWithParams(`registration:"${registration}"`, { size: 100, index_hint: "*assertion" });
+        // The assertions are readable by their owners, so read them as the xAPI adapter.
+        const adapterIm = () => {
+            const im = new EcIdentityManager();
+            const id = new EcIdentity();
+            id.ppk = EcPpk.fromPem(keyFor("xapiAdapter"));
+            im.addIdentity(id);
+            return im;
+        };
+        const assertionsFor = async (registration) => repo.searchWithParams(`registration:"${registration}"`, { size: 100, index_hint: "*assertion" }, null, null, null, adapterIm());
 
         before(function () {
             if (process.env.NODEV != null || global.events?.server == null) this.skip();
