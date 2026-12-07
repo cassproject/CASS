@@ -1,4 +1,4 @@
-let frameworkGet = async function (id) {
+let frameworkGet = async function (id, eim) {
     return new Promise(
         function (resolve, reject) {
             return EcFramework.get(
@@ -9,12 +9,13 @@ let frameworkGet = async function (id) {
                 function (error) {
                     reject(error); // NOSONAR - We support non-Error strings.
                 },
-                repo
+                repo,
+                eim
             );
         }
     );
 };
-let frameworkSearch = async function (repo, query, params) {
+let frameworkSearch = async function (repo, query, params, eim) {
     return new Promise(
         function (resolve, reject) {
             return EcFramework.search(
@@ -26,12 +27,13 @@ let frameworkSearch = async function (repo, query, params) {
                 function (error) {
                     reject(error); // NOSONAR - We support non-Error strings.
                 },
-                params
+                params,
+                eim
             );
         }
     );
 };
-let competencyGet = async function (id) {
+let competencyGet = async function (id, eim) {
     return new Promise(
         function (resolve, reject) {
             return EcCompetency.get(
@@ -42,12 +44,13 @@ let competencyGet = async function (id) {
                 function (error) {
                     reject(error); // NOSONAR - We support non-Error strings.
                 },
-                repo
+                repo,
+                eim
             );
         }
     );
 };
-let repositoryGet = async function (id) {
+let repositoryGet = async function (id, eim) {
     return new Promise(
         function (resolve, reject) {
             return EcRepository.get(
@@ -58,12 +61,13 @@ let repositoryGet = async function (id) {
                 function (error) {
                     reject(error); // NOSONAR - We support non-Error strings.
                 },
-                repo
+                repo,
+                eim
             );
         }
     );
 };
-let repositorySearch = async function (repo, query, params) {
+let repositorySearch = async function (repo, query, params, eim) {
     return new Promise(
         function (resolve, reject) {
             return repo.searchWithParams(
@@ -76,11 +80,12 @@ let repositorySearch = async function (repo, query, params) {
                 function (error) {
                     reject(error); // NOSONAR - We support non-Error strings.
                 },
+                eim
             );
         }
     );
 };
-let alignmentGet = async function (id) {
+let alignmentGet = async function (id, eim) {
     return new Promise(
         function (resolve, reject) {
             return EcAlignment.get(
@@ -91,13 +96,14 @@ let alignmentGet = async function (id) {
                 function (error) {
                     reject(error); // NOSONAR - We support non-Error strings.
                 },
-                repo
+                repo,
+                eim
             );
         }
     );
 };
 
-let conceptGet = async function (id) {
+let conceptGet = async function (id, eim) {
     return new Promise(
         function (resolve, reject) {
             return EcConcept.get(
@@ -108,13 +114,14 @@ let conceptGet = async function (id) {
                 function (error) {
                     reject(error); // NOSONAR - We support non-Error strings.
                 },
-                repo
+                repo,
+                eim
             );
         }
     );
 };
 
-let multiput = async function (repo, ary) {
+let multiput = async function (repo, ary, eim) {
     return new Promise(
         function (resolve, reject) {
             return repo.multiput(
@@ -124,7 +131,8 @@ let multiput = async function (repo, ary) {
                 },
                 function (error) {
                     reject(error); // NOSONAR - We support non-Error strings.
-                }
+                },
+                eim
             );
         }
     );
