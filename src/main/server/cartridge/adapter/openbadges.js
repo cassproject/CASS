@@ -1,13 +1,16 @@
 let loopback = require('../../shims/cassproject.js');
 
+// The adapter's key lives in its own identity manager, passed to every call that needs it.
+const badgeIm = new EcIdentityManager();
+const badgeIdentity = new EcIdentity();
+badgeIdentity.ppk = EcPpk.fromPem(keyFor("adapter.openbadges.private"));
+badgeIdentity.displayName = "OpenBadges Internal Identity";
+badgeIm.addIdentity(badgeIdentity);
+
 const badgeSetup = function () {
     this.setup = true;
 
     EcRepository.caching = false;
-    var identity = new EcIdentity();
-    identity.ppk = EcPpk.fromPem(keyFor("adapter.openbadges.private"));
-    identity.displayName = "OpenBadges Internal Identity";
-    EcIdentityManager.default.addIdentity(identity);
 }
 
 const badgeKey = function () {
@@ -16,14 +19,14 @@ const badgeKey = function () {
 
 
 const badgeGetPerson = async function (fingerprint) {
-    var person = await loopback.repositoryGet(global.repo.selectedServer + "data/" + fingerprint).catch(() => null);
+    var person = await loopback.repositoryGet(global.repo.selectedServer + "data/" + fingerprint, badgeIm).catch(() => null);
     if (person == null)
         return null;
 
     if (person.isAny(new EcEncryptedValue().getTypes())) {
         var v = new EcEncryptedValue();
         v.copyFrom(person);
-        person = v.decryptIntoObject();
+        person = await v.decryptIntoObject(null, null, badgeIm);
     }
     return person;
 }
@@ -121,11 +124,11 @@ const badgeClass = async function (competencyId, fingerprint, assertion) {
 
     var competency = null;
     if (competencyId != null)
-        competency = await loopback.competencyGet(competencyId);
+        competency = await loopback.competencyGet(competencyId, badgeIm);
     else {
         var query = queryParse.call(this);
         global.auditLogger.report(global.auditLogger.LogCategory.ADAPTER, global.auditLogger.Severity.INFO, "BadgeClass", query);
-        competency = await loopback.competencyGet(global.repo.selectedServer + "data/" + query.type);
+        competency = await loopback.competencyGet(global.repo.selectedServer + "data/" + query.type, badgeIm);
         fingerprint = query.id;
     }
 
@@ -165,16 +168,16 @@ const badgeAssertion = async function () {
     badgeSetup.call(this);
 
     var query = queryParse.call(this);
-    var assertion = await loopback.repositoryGet(global.repo.selectedServer + "data/" + query.id);
+    var assertion = await loopback.repositoryGet(global.repo.selectedServer + "data/" + query.id, badgeIm);
     if (assertion == null)
         error("Assertion not found.", 404);
     var a = new EcAssertion();
     a.copyFrom(assertion);
 
-    var subject = await a.getSubject();
+    var subject = await a.getSubject(badgeIm);
     if (subject == null)
         error("Not authorized to perform this operation. Add the key found at /badge/pk to the assertion's readers.", 401);
-    var agent = await a.getAgent();
+    var agent = await a.getAgent(badgeIm);
     if (agent == null)
         error("Not authorized to perform this operation. Add the key found at /badge/pk to the assertion's readers.", 401);
     subject = JSON.parse(await badgeSubject(subject.fingerprint()));
@@ -189,7 +192,7 @@ const badgeAssertion = async function () {
 
     var evidences = [];
     for (var i = 0; i < a.getEvidenceCount(); i++) {
-        var evidence = await a.getEvidence(i);
+        var evidence = await a.getEvidence(i, badgeIm);
         if (evidence.toLowerCase().startsWith("http"))
             evidences.push(evidence);
         else if (EcObject.isObject(evidence))
@@ -207,8 +210,8 @@ const badgeAssertion = async function () {
         "evidence": evidences,
         "narrative": "This individual was claimed to have demonstrated this competency.",
         "image": "https://api.badgr.io/public/badges/X7kb4H72TXiMoYN_kJNdEQ/image",
-        "issuedOn": new Date(await a.getAssertionDate()).toISOString(),
-        "expires": new Date(await a.getExpirationDate()).toISOString(),
+        "issuedOn": new Date(await a.getAssertionDate(badgeIm)).toISOString(),
+        "expires": new Date(await a.getExpirationDate(badgeIm)).toISOString(),
         "badge": clazz.id,
         "verification": {
             "type": "HostedBadge"
@@ -236,7 +239,7 @@ const openbadgeCheckId = async function () {
     if (a.subject["@reader"] && !EcArray.has(a.subject["@reader"], EcPpk.fromPem(EcPpk.fromPem(keyFor("adapter.openbadges.private"))).toPk().toPem()) && !a.hasOwner(EcPpk.fromPem(EcPpk.fromPem(keyFor("adapter.openbadges.private"))).toPk()))
         return debug("Badge not generated for assertion: Badge Adapter is not an owner nor reader.");
 
-    var subject = await a.getSubject();
+    var subject = await a.getSubject(badgeIm);
     if (subject == null)
         return debug("Badge not generated for assertion: No subject found.");
     var person = await badgeGetPerson.call(this, subject.fingerprint());
@@ -248,7 +251,7 @@ const openbadgeCheckId = async function () {
 
     badgeSendEmail({
         recipient: person.email,
-        competencyName: await loopback.repositoryGet(a.competency).name,
+        competencyName: await loopback.repositoryGet(a.competency, badgeIm).name,
         badgeId: global.repo.selectedServer + "badge/assertion/" + a.getGuid()
     });
 }
