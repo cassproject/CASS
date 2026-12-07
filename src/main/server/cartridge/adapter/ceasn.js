@@ -1600,7 +1600,7 @@ async function importCeFrameworkToCass(frameworkObj, competencyList) {
     var ceasnIdentity = new EcIdentity();
     ceasnIdentity.ppk = EcPpk.fromPem(keyFor("adapter.ceasn.private"));
     ceasnIdentity.displayName = "CEASN Server Identity";
-    EcIdentityManager.default.addIdentity(ceasnIdentity);
+    const ceasnIm = identityManagerFor(ceasnIdentity);
 
     var cassCompetencies = [];
     var cassRelationships = [];
@@ -1677,16 +1677,28 @@ async function importCeFrameworkToCass(frameworkObj, competencyList) {
 
         listToSave.push(f);
 
-        await loopback.multiput(repo, listToSave);
+        await loopback.multiput(repo, listToSave, ceasnIm);
         return f.shortId();
     } // end if frameworkObj != null
+}
+
+// The adapter's key stays in its own identity manager (one per identity), passed to every call that needs it.
+const identityManagers = new WeakMap();
+function identityManagerFor(identity) {
+    let im = identityManagers.get(identity);
+    if (!im) {
+        im = new EcIdentityManager();
+        im.addIdentity(identity);
+        identityManagers.set(identity, im);
+    }
+    return im;
 }
 
 async function importCompetencyToCollectionPromise(asnComp, listToSave, cassRelationships, ceasnIdentity, repo, owner, terms) {
     try {
         var newComp = JSON.parse(JSON.stringify(asnComp));
 
-        let frameworks = await EcFramework.search(repo, 'competency:"' + EcRemoteLinkedData.trimVersionFromUrl(newComp.id) + '" AND NOT subType:Collection');
+        let frameworks = await EcFramework.search(repo, 'competency:"' + EcRemoteLinkedData.trimVersionFromUrl(newComp.id) + '" AND NOT subType:Collection', null, null, null, identityManagerFor(ceasnIdentity));
         if (frameworks && frameworks.length > 0) {
             return;
         }
@@ -1768,7 +1780,7 @@ async function importCeCollectionToCass(frameworkObj, competencyList) {
     var ceasnIdentity = new EcIdentity();
     ceasnIdentity.ppk = EcPpk.fromPem(keyFor("adapter.ceasn.private"));
     ceasnIdentity.displayName = "CEASN Server Identity";
-    EcIdentityManager.default.addIdentity(ceasnIdentity);
+    const ceasnIm = identityManagerFor(ceasnIdentity);
 
     var cassCompetencies = [];
     var cassRelationships = [];
@@ -1836,7 +1848,7 @@ async function importCeCollectionToCass(frameworkObj, competencyList) {
 
         listToSave.push(f);
 
-        await loopback.multiput(repo, listToSave);
+        await loopback.multiput(repo, listToSave, ceasnIm);
         global.auditLogger.report(global.auditLogger.LogCategory.ADAPTER, global.auditLogger.Severity.INFO, "CeasnImportCollection", listToSave);
         return f.shortId();
     } // end if frameworkObj != null
