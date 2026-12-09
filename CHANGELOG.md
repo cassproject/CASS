@@ -4,6 +4,12 @@
 * multiDelete (`/api/sky/repo/multiDelete`) deletes objects that have no owner, as a single delete does. Before, it skipped them.
 * OpenSearch (1 to 3) and Elasticsearch 7, 8 and later than 9 work. Before, any engine whose version did not start with `7.`, `8.` or `9.` was addressed as Elasticsearch 6, and searching a single named index failed on Elasticsearch 7 and 8 and on OpenSearch. Elasticsearch 9 is addressed as before.
 * skyRepo history, reads of objects with readers, multiPut with many rejected items, and deletes are faster.
+* multiGet (`/api/sky/repo/multiGet`) returns, for each object asked for, what `GET /api/data/{id}` returns for it.
+* OIDC: signing out ends the session for every copy of the session cookie, on every CaSS server sharing the index, not only in the browser that signed out. Signing out of CaSS still does not sign the user out of the identity provider. `session.absoluteDuration` is set explicitly to 7 days, the library default.
+* JWT authentication (`CASS_JWT_ENABLED`) is deprecated: a valid token has not signed the user in since CaSS 1.5.8, so requests were handled as anonymous. CaSS logs `CassAuthJwtDeprecated` at startup when `CASS_JWT_ENABLED` is set. Use OIDC, which accepts the identity provider's bearer tokens. JWT authentication will be removed in a later version.
+* JWT: with `CASS_JWT_ENABLED=true`, `CASS_JWT_SECRET` is required, and CaSS refuses to start without it. Before, a built-in default was used. BREAKING for JWT deployments without it: set it before upgrading.
+* JWT and Platform One tokens are refused when `exp` has passed or `iat` is in the future (20 seconds of clock skew allowed). Before, every token with an `iat` was refused as expired. Platform One deployments that set `CASS_PLATFORM_ONE_AUTH_IGNORE_ISSUE_TIME` only to get tokens accepted can drop it.
+* Updated editor: pages wait for the server handshake before showing (cass-editor#1443); Vite 8; updated libraries.
 
 
 ## Release v1.7.16
