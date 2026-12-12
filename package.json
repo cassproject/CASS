@@ -93,7 +93,7 @@
     "express-rate-limit": "^8.7.6",
     "express-session": "^1.19.0",
     "get-stream": "^9.0.1",
-    "glob": "^14.0.9",
+    "glob": "^15.0.0",
     "jsonpath-plus": "^11.3.0",
     "memorystore": "^1.6.8",
     "node-object-hash": "^3.1.1",
@@ -119,12 +119,12 @@
     "express-openapi-validator": "^5.6.2",
     "fake-indexeddb": "^6.2.9",
     "mocha": "^12.0.3",
-    "monocart-coverage-reports": "^3.2.1",
+    "monocart-coverage-reports": "^3.3.1",
     "nodemon": "^3.1.14",
     "sinon": "^22.1.0",
     "wait-on": "^9.5.1"
   },
-  "packageManager": "npm@11.3.0+sha512.96eb611483f49c55f7fa74df61b588de9e213f80a256728e6798ddc67176c7b07e4a1cfc7de8922422cbce02543714367037536955221fa451b0c4fefaf20c66",
+  "packageManager": "npm@11.21.3",
   "overrides": {
     "c8": {
       "monocart-coverage-reports": "$monocart-coverage-reports"
