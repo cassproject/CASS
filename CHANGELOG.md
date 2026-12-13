@@ -1,3 +1,7 @@
+## Release v1.7.18
+
+
+
 ## Release v1.7.17
 
 * multiPut (`/api/sky/repo/multiPut`) stores the search-index copy of an object as a single put does: signatures, and the `payload` and `secret` of encrypted values, are left out at every depth. Before, multiPut only removed the `payload` and `secret` of top-level encrypted values. The object as saved is unchanged and is what `/api/data`, multiGet and search return. Code that reads `_source` from a type index directly (custom cartridges, for example) and decrypts it will find nothing to decrypt in objects saved by 1.7.17; read the object through the API, or its `<id>.` document in `permanent`, instead.
