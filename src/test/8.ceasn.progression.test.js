@@ -12,6 +12,7 @@ describe("CEASN Progression Model export", function () {
     const loopback = process.env.CASS_LOOPBACK || "http://localhost/api/";
     let repo = new EcRepository();
     let scheme = null;
+    let levels = [];
     const publisherUrl = "https://credentialengineregistry.org/resources/ce-11111111-2222-3333-4444-555555555555";
 
     before(async function () {
@@ -60,7 +61,42 @@ describe("CEASN Progression Model export", function () {
         assert.equal(model["ceasn:publisher"][0], publisherUrl, "publisher value preserved");
     }).timeout(30000);
 
+    // Regression test for cass-editor#1421: skos:notation is typed xsd:string in the CTDL-ASN context, so a
+    // notation stored as a value object ({"@value": ...}, with or without "@language") must still export as
+    // skos:notation rather than http://www.w3.org/2004/02/skos/core#notation.
+    it('exports skos:notation stored as a value object as skos:notation (#1421)', async () => {
+        const notations = [{"@value": "TK"}, {"@language": "en", "@value": "TK2"}];
+        for (const notation of notations) {
+            const level = new EcConcept();
+            level.generateId(repo.selectedServer);
+            level.addOwner(EcIdentityManager.default.ids[0].ppk.toPk());
+            level["skos:prefLabel"] = {"@language": "en", "@value": "Level " + notation["@value"]};
+            level["skos:notation"] = notation;
+            level["skos:topConceptOf"] = scheme.shortId();
+            await repo.saveTo(level);
+            levels.push(level);
+        }
+        scheme["skos:hasTopConcept"] = levels.map((level) => level.shortId());
+        await repo.saveTo(scheme);
+
+        let response = await fetch(`${loopback}ceasn/${scheme.getGuid()}`);
+        assert.equal(response.status, 200, "ceasn export endpoint returned OK");
+        let graph = (await response.json())["@graph"];
+        let exportedLevels = graph.filter((node) => node["@type"] === "asn:ProgressionLevel");
+        assert.equal(exportedLevels.length, notations.length, "every progression level is exported");
+        assert.sameMembers(exportedLevels.map((level) => level["skos:notation"]), ["TK", "TK2"], "skos:notation exported as plain strings");
+        for (const level of exportedLevels)
+            assert(!Object.keys(level).some((k) => k.startsWith("http://www.w3.org/2004/02/skos/core#")), "No uncompacted SKOS IRIs (cass-editor#1421).");
+    }).timeout(30000);
+
     after(async () => {
+        for (const level of levels) {
+            try {
+                await EcRepository._delete(await EcRepository.get(level.shortId()));
+            } catch (e) {
+                // Leave test data behind rather than fail the suite on cleanup.
+            }
+        }
         if (scheme != null) {
             try {
                 let toDelete = await EcRepository.get(scheme.shortId());
