@@ -656,14 +656,41 @@ function ceIdReferences(value) {
     return value;
 }
 
+// Expands a compact IRI (e.g. "xsd:string") using a prefix defined in the given context.
+function ceExpandIri(iri, context) {
+    const colon = iri.indexOf(":");
+    if (colon < 1 || iri.startsWith("//", colon + 1)) return iri;
+    const prefix = context[iri.substring(0, colon)];
+    const namespace = typeof prefix === "string" ? prefix : prefix?.["@id"];
+    return typeof namespace === "string" ? namespace + iri.substring(colon + 1) : iri;
+}
+
+// CTDL properties with a datatype ("@type": "xsd:string", "xsd:date", ...) are compacted only if their
+// values carry that datatype. CaSS objects can store such values as value objects without a datatype,
+// e.g. skos:notation as {"@value": "TK"} or {"@language": "en", "@value": "TK"} (cass-editor#1421).
+// Those do not match the CTDL term, so compaction kept the full IRI
+// (http://www.w3.org/2004/02/skos/core#notation). Given the term's datatype, they compact to the CTDL
+// term. A language tag is dropped because a datatyped CTDL property cannot carry one.
+function ceTypedLiterals(value, datatype) {
+    if (EcArray.isArray(value)) return value.map((v) => ceTypedLiterals(v, datatype));
+    if (EcObject.isObject(value) && value["@value"] != null && value["@type"] == null)
+        return { "@value": value["@value"], "@type": datatype };
+    return value;
+}
+
 async function ceCompact(json, targetContext) {
     const context = typeof targetContext === "string" ? JSON.parse(targetContext) : targetContext;
     const o = JSON.parse(json);
     for (const k of Object.keys(o)) {
-        if (!/^(ceterms|ceasn|asn):/.test(k)) continue;
+        if (k.startsWith("@")) continue;
         const definition = context[k];
-        if (definition?.["@type"] === "@id")
-            o[k] = ceIdReferences(o[k]);
+        const type = definition?.["@type"];
+        if (typeof type !== "string") continue;
+        if (type === "@id") {
+            if (/^(ceterms|ceasn|asn):/.test(k))
+                o[k] = ceIdReferences(o[k]);
+        } else if (!type.startsWith("@") && definition["@container"] == null)
+            o[k] = ceTypedLiterals(o[k], ceExpandIri(type, context));
     }
     return jsonLdCompact(JSON.stringify(o), targetContext);
 }
