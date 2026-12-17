@@ -1,6 +1,6 @@
 # Builds the editor. Alpine: the full node image carries many OS packages with known CVEs, and
 # this stage only needs node and npm (its output is copied into the runtime image below).
-FROM node:26-alpine AS editor-build
+FROM node:26.15.1-alpine AS editor-build
 RUN mkdir editor
 COPY cass-editor/package.json editor/package.json
 RUN cd editor && npm i && mv node_modules node_mods
@@ -9,7 +9,7 @@ WORKDIR /editor
 ENV DOCS_BASE=/docs/
 RUN rm -rf node_modules && mv node_mods node_modules && rm -rf dist && npm i && npm run build
 
-FROM node:26-alpine
+FROM node:26.15.1-alpine
 
 RUN apk update && apk upgrade --no-cache
 RUN npm upgrade --global --production --omit=dev

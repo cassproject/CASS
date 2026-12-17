@@ -1,4 +1,4 @@
-ARG nodeVersion=26
+ARG nodeVersion=26.15.1
 FROM node:$nodeVersion-alpine
 
 RUN apk update && apk upgrade --no-cache

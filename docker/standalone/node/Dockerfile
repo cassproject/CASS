@@ -1,4 +1,4 @@
-FROM node:26-slim
+FROM node:26.15.1-slim
 RUN DEBIAN_FRONTEND=noninteractive TZ=Etc/UTC apt update && \ 
 apt dist-upgrade -y && \
 apt install -qqy build-essential checkinstall clang curl libssl-dev wget zlib1g-dev && \
