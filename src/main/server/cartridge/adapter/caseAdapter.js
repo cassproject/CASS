@@ -1,6 +1,7 @@
 let loopback = require('../../shims/cassproject.js');
 const { skyrepoGet } = require('../../skyRepo/get');
 const { skyrepoSearch } = require('../../skyRepo/search');
+const { getContextDocument } = require('../../shims/util/contextDocuments');
 
 // The CASE endpoints take the identifier as a path segment (/CFDocuments/{id}) or as ?id=.
 const caseQuery = function () {
@@ -14,7 +15,7 @@ const quoted = function (value) {
 };
 // The CaSS-to-CASE property names. Callers inside a package pass them in; the endpoints fetch them.
 const caseTerms = async function () {
-    return JSON.parse(JSON.stringify(await httpGet("https://schema.cassproject.org/0.4/jsonld1.1/cass2caseTerms"), true));
+    return await getContextDocument("https://schema.cassproject.org/0.4/jsonld1.1/cass2caseTerms");
 };
 const cfError = function (code, codeMajor, severity, description, codeMinor, codeMinorValue) {
     global.auditLogger.report(global.auditLogger.LogCategory.NETWORK, global.auditLogger.Severity.ERROR, 'CaseAdapterError', {
@@ -70,11 +71,6 @@ const cfGetFramework = async function (f) {
     result.copyFrom(f);
     return result;
 };
-var cfGetContext = function () {
-    if (this.cfContext == null)
-        this.cfContext = JSON.stringify(httpGet("https://schema.cassproject.org/imscasev1p0_context_v1p0.jsonld"));
-    return this.cfContext;
-}
 const cfGetCompetency = async function (c) {
     var cache = JSON.stringify(c)
     if (this[cache] != null)
@@ -471,7 +467,7 @@ const cfPackages = async function (f) {
         toPrecache = toPrecache.concat(f.relation);
     }
     repo.precache(toPrecache, function (results) { });
-    const terms = JSON.parse(JSON.stringify((await httpGet("https://schema.cassproject.org/0.4/jsonld1.1/cass2caseTerms")), true));
+    const terms = await caseTerms();
 
     result["@context"] = "http://purl.imsglobal.org/spec/case/v1p0/context/imscasev1p0_context_v1p0.jsonld"; // NOSONAR -- the context IRI the CASE 1.0 specification defines
     result.CFDocument = JSON.parse(await cfDocuments.call(this, f, terms));
