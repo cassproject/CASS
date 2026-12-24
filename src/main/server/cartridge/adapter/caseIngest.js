@@ -1,3 +1,4 @@
+const { getContextDocument } = require('../../shims/util/contextDocuments');
 var caseToCassSchema = "https://schema.cassproject.org/0.4";
 var testCase = false;
 
@@ -191,14 +192,12 @@ const testSuiteCase = async function () {
     await caseInterface.CFAssociations.call(this, this.params.dId);
 }
 
-var cassContext = null;
 const ingestCase = async function () {
     await (requireSignedWrite).call(this);
     if (testCase) {
         return await testSuiteCase.call(this);
     }
-    cassContext = JSON.stringify((await httpGet("https://schema.cassproject.org/0.4/", true, { "Accept": "application/json" }))["@context"]);
-    let terms = JSON.parse(JSON.stringify((await httpGet("https://schema.cassproject.org/0.4/jsonld1.1/case2cassTerms", true))));
+    let terms = await getContextDocument("https://schema.cassproject.org/0.4/jsonld1.1/case2cassTerms");
     var owner = fileToString.call(this, (fileFromDatastream).call(this, "owner"));
 
     var caseIdentity = new EcIdentity();
