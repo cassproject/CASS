@@ -11,6 +11,7 @@ describe("CEASN Progression Model export", function () {
 
     const loopback = process.env.CASS_LOOPBACK || "http://localhost/api/";
     let repo = new EcRepository();
+    let identity = null;
     let scheme = null;
     let levels = [];
     const publisherUrl = "https://credentialengineregistry.org/resources/ce-11111111-2222-3333-4444-555555555555";
@@ -30,16 +31,14 @@ describe("CEASN Progression Model export", function () {
 
     it('create progression model with a single publisher', async () => {
         await repo.init(loopback);
-        if (EcIdentityManager.default.ids.length === 0) {
-            let newId1 = new EcIdentity();
-            newId1.ppk = EcPpk.fromPem(
-                "-----BEGIN RSA PRIVATE KEY-----MIIEpAIBAAKCAQEAz4BiFucFE9bNcKfGD+e6aPRHl402YM4Z6nrurDRNlnwsWpsCoZasPLkjC314pVtHAI2duZo+esGKDloBsiLxASRJo3R2XiXVh2Y8U1RcHA5mWL4tMG5UY2d0libpNEHbHPNBmooVYpA2yhxN/vGibIk8x69uZWxJcFOxOg6zWG8EjF8UMgGnRCVSMTY3THhTlfZ0cGUzvrfb7OvHUgdCe285XkmYkj/V9P/m7hbWoOyJAJSTOm4/s6fIKpl72lblfN7bKaxTCsJp6/rQdmUeo+PIaa2lDOfo7dWbuTMcqkZ93kispNfYYhsEGUGlCsrrVWhlve8MenO4GdLsFP+HRwIDAQABAoIBAGaQpOuBIYde44lNxJ7UAdYi+Mg2aqyK81Btl0/TQo6hriLTAAfzPAt/z4y8ZkgFyCDD3zSAw2VWCPFzF+d/UfUohKWgyWlb9iHJLQRbbHQJwhkXV6raviesWXpmnVrROocizkie/FcNxac9OmhL8+cGJt7lHgJP9jTpiW6TGZ8ZzM8KBH2l80x9AWdvCjsICuPIZRjc706HtkKZzTROtq6Z/F4Gm0uWRnwAZrHTRpnh8qjtdBLYFrdDcUoFtzOM6UVRmocTfsNe4ntPpvwY2aGTWY7EmTj1kteMJ+fCQFIS+KjyMWQHsN8yQNfD5/j2uv6/BdSkO8uorGSJT6DwmTECgYEA8ydoQ4i58+A1udqA+fujM0Zn46++NTehFe75nqIt8rfQgoduBam3lE5IWj2U2tLQeWxQyr1ZJkLbITtrAI3PgfMnuFAii+cncwFo805Fss/nbKx8K49vBuCEAq3MRhLjWy3ZvIgUHj67jWvl50dbNqc7TUguxhS4BxGr/cPPkP0CgYEA2nbJPGzSKhHTETL37NWIUAdU9q/6NVRISRRXeRqZYwE1VPzs2sIUxA8zEDBHX7OtvCKzvZy1Lg5Unx1nh4nCEVkbW/8npLlRG2jOcZJF6NRfhzwLz3WMIrP6j9SmjJaB+1mnrTjfsg36tDEPDjjJLjJHCx9z/qRJh1v4bh4aPpMCgYACG31T2IOEEZVlnvcvM3ceoqWT25oSbAEBZ6jSLyWmzOEJwJK7idUFfAg0gAQiQWF9K+snVqzHIB02FIXA43nA7pKRjmA+RiqZXJHEShFgk1y2HGiXGA8mSBvcyhTTJqbBy4vvjl5eRLzrZNwBPSUVPC3PZajCHrvZk9WhxWivIQKBgQCzCu1MH2dy4R7ZlqsIJ8zKweeJMZpfQI7pjclO0FTrhh7+Yzd+5db9A/P2jYrBTVHSwaILgTYf49DIguHJfEZXz26TzB7iapqlWxTukVHISt1ryPNo+E58VoLAhChnSiaHJ+g7GESE+d4A9cAACNwgh0YgQIvhIyW70M1e+j7KDwKBgQDQSBLFDFmvvTP3sIRAr1+0OZWd1eRcwdhs0U9GwootoCoUP/1Y64pqukT6B9oIB/No9Nyn8kUX3/ZDtCslaGKEUGMJXQ4hc5J+lq0tSi9ZWBdhqOuMPEfUF3IxW+9yeILP4ppUBn1m5MVOWg5CvuuEeCmy4bhMaUErUlHZ78t5cA==-----END RSA PRIVATE KEY-----"
-            );
-            EcIdentityManager.default.addIdentity(newId1);
-        }
+        // Sign in with a key of its own: identities left by earlier test files may have no private key
+        // (EcPpkFacade, from the SSO tests), and objects they own cannot be changed or deleted afterwards.
+        identity = new EcIdentity();
+        identity.ppk = EcPpk.generateKey();
+        EcIdentityManager.default.addIdentity(identity);
         scheme = new EcConceptScheme();
         scheme.generateId(repo.selectedServer);
-        scheme.addOwner(EcIdentityManager.default.ids[0].ppk.toPk());
+        scheme.addOwner(identity.ppk.toPk());
         scheme["dcterms:title"] = {"@language": "en", "@value": "Issue 1427 Progression Model"};
         scheme["dcterms:publisher"] = publisherUrl;
         scheme.subType = "Progression";
@@ -69,7 +68,7 @@ describe("CEASN Progression Model export", function () {
         for (const notation of notations) {
             const level = new EcConcept();
             level.generateId(repo.selectedServer);
-            level.addOwner(EcIdentityManager.default.ids[0].ppk.toPk());
+            level.addOwner(identity.ppk.toPk());
             level["skos:prefLabel"] = {"@language": "en", "@value": "Level " + notation["@value"]};
             level["skos:notation"] = notation;
             level["skos:topConceptOf"] = scheme.shortId();
@@ -105,5 +104,6 @@ describe("CEASN Progression Model export", function () {
                 // Leave test data behind rather than fail the suite on cleanup.
             }
         }
+        EcIdentityManager.default.ids = EcIdentityManager.default.ids.filter((i) => i !== identity);
     });
 });
