@@ -1,6 +1,7 @@
 let loopback = require('../../shims/cassproject.js');
 const { skyrepoGet } = require('../../skyRepo/get');
 const { skyrepoPut } = require('../../skyRepo/put');
+const { getContextDocument } = require('../../shims/util/contextDocuments');
 
 let asnContext = {
     asn: "http://purl.org/ASN/schema/core/",
@@ -21,7 +22,7 @@ async function cassFrameworkAsAsn() {
     EcRepository.clearCache();
     let query = queryParse.call(this);
     let framework = null;
-    const terms = JSON.parse(JSON.stringify((await httpGet("https://schema.cassproject.org/0.4/jsonld1.1/cass2asnTerms")), true));
+    const terms = await getContextDocument("https://schema.cassproject.org/0.4/jsonld1.1/cass2asnTerms");
     console.log(query);
     if (framework == null)
         framework = await skyrepoGet.call(this, query);
@@ -397,7 +398,7 @@ async function importConceptPromise(graphObj, conceptSchemeId, context, skosIden
         let compacted;
 
         if (context != undefined) {
-            const terms = JSON.parse(JSON.stringify((await httpGet("https://schema.cassproject.org/0.4/jsonld1.1/ceasn2cassConceptsTerms")), true));
+            const terms = await getContextDocument("https://schema.cassproject.org/0.4/jsonld1.1/ceasn2cassConceptsTerms");
             if (context == "http://credreg.net/ctdlasn/schema/context/json" || context == "http://credreg.net/ctdl/schema/context/json" || // NOSONAR -- matches the context IRIs documents declare
                 context == "https://credreg.net/ctdlasn/schema/context/json" || context == "https://credreg.net/ctdl/schema/context/json") {
                 context = "https://schema.cassproject.org/0.4/jsonld1.1/ceasn2cassConcepts.json";

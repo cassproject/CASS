@@ -30,7 +30,7 @@ RUN case "$TARGETARCH" in \
     && tar -xJf "node-${NODE_VERSION}-linux-${NARCH}.tar.xz" -C /opt/node --strip-components=1 \
     && rm -f node-*.tar.xz SHASUMS256.txt
 
-FROM docker.elastic.co/elasticsearch/elasticsearch:9.5.3
+FROM docker.elastic.co/elasticsearch/elasticsearch:9.5.5
 
 USER root
 # Apply base-image security updates before the package manager is removed below.
