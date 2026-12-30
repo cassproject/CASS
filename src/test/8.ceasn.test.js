@@ -110,6 +110,42 @@ describe("CEASN Adapter", function () {
         assert(!Object.keys(exportedCompetency).some((k) => k.startsWith("https://purl.org/ctdl")), "No uncompacted CTDL IRIs.");
     }).timeout(60000);
 
+    it('exports skos:notation stored as a value object on concepts (cass-editor#1421)', async () => {
+        const server = process.env.CASS_LOOPBACK || "http://localhost/api/";
+        const repo = new EcRepository();
+        repo.selectedServer = server;
+        const scheme = new EcConceptScheme();
+        scheme.generateId(server);
+        scheme["dcterms:title"] = { "@language": "en", "@value": "Notation value objects" };
+        const concepts = [{ "@value": "A1" }, { "@language": "en", "@value": "A2" }].map((notation) => {
+            const concept = new EcConcept();
+            concept.generateId(server);
+            concept["skos:prefLabel"] = { "@language": "en", "@value": "Concept " + notation["@value"] };
+            concept["skos:notation"] = notation;
+            concept["skos:topConceptOf"] = scheme.shortId();
+            return concept;
+        });
+        scheme["skos:hasTopConcept"] = concepts.map((concept) => concept.shortId());
+        await repo.multiput([...concepts, scheme]);
+        try {
+            const response = await fetch(`${server}ceasn/${scheme.getGuid()}`);
+            assert.equal(response.status, 200, "CEASN export succeeds.");
+            const graph = JSON.parse(await response.text())["@graph"];
+            const exportedConcepts = graph.filter((node) => node["@type"] === "skos:Concept");
+            assert.equal(exportedConcepts.length, concepts.length, "Every concept is exported.");
+            assert.sameMembers(exportedConcepts.map((concept) => concept["skos:notation"]), ["A1", "A2"]);
+            for (const concept of exportedConcepts)
+                assert(!Object.keys(concept).some((k) => k.startsWith("http://www.w3.org/2004/02/skos/core#")), "No uncompacted SKOS IRIs.");
+        } finally {
+            for (const each of [...concepts, scheme])
+                try {
+                    await EcRepository._delete(await EcRepository.get(each.shortId()));
+                } catch (e) {
+                    // Leave test data behind rather than fail the suite on cleanup.
+                }
+        }
+    }).timeout(60000);
+
     // it('Reimport after delete', async () => {
     //     let repo = new EcRepository();
     //     repo.selectedServer = "http://localhost/api/";
