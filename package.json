@@ -98,7 +98,7 @@
     "memorystore": "^1.6.9",
     "node-object-hash": "^3.1.1",
     "node-worker-threads-pool": "^1.5.1",
-    "nodemailer": "^11.4.0",
+    "nodemailer": "^11.4.1",
     "openapi-schema-validator": "^13.1.1",
     "pure-uuid": "^2.0.0",
     "rdflib": "^2.4.2",
